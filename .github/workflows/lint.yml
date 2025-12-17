@@ -1,0 +1,41 @@
+name: lint
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Agenda lint
+        run: python3 tools/agenda_lint.py
+      - name: Gate evidence on code changes
+        run: tools/require_evidence_if_code_changed.sh
+      - name: Plan lint (when present)
+        run: |
+          if [ -f implementation_plan.json ]; then
+            python3 tools/plan_lint.py
+          else
+            echo "implementation_plan.json not present; skipping plan lint"
+          fi
+      - name: Post-verify lint (when present)
+        run: |
+          if [ -f artifacts/logs/post_verify_report.md ]; then
+            python3 tools/post_verify_lint.py
+          else
+            echo "post_verify_report not present; skipping post-verify lint"
+          fi
+      - name: Lessons lint (when present)
+        run: |
+          if [ -f docs/exec/lessons-learned.md ]; then
+            python3 tools/lessons_lint.py
+          else
+            echo "lessons-learned not present; skipping lessons lint"
+          fi
